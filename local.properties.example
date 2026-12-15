@@ -1,0 +1,4 @@
+# Copiar a local.properties (está en .gitignore) y completar.
+sdk.dir=/ruta/a/Android/Sdk
+SUPABASE_URL=https://TU-PROYECTO.supabase.co
+SUPABASE_ANON_KEY=tu-anon-o-publishable-key

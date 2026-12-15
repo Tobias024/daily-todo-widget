@@ -1,0 +1,113 @@
+# Daily todo widget
+
+App Android personal con widget de pantalla de inicio que reemplaza el tablero *Daily todo* de Notion.
+Offline-first: todo se guarda en Room y se sincroniza con Supabase (Postgres) cuando hay red.
+
+**Stack:** Kotlin · Jetpack Compose (app) · Jetpack Glance (widget) · Room · WorkManager · supabase-kt · Supabase Auth + RLS.
+
+## Qué hace
+
+| | |
+|---|---|
+| App | Tablero Kanban (To do / Doing / Done) y vista agrupada por prioridad. Crear, editar y borrar tareas con título, estado, prioridad (Must/Should/Could/Won't), talle (XS–XL), fecha, hora opcional y notas. |
+| Widget | Tareas de hoy y vencidas que no están en Done, agrupadas por estado, con chip de prioridad en color, talle y hora. Orden: prioridad (Must primero) y después hora. |
+| Check | Toca el check → Done (queda tachada en un grupo *Done* hasta fin del día); otro toque → To do. |
+| Navegación | Tocar el título abre la tarea en la app; **+** abre la carga de una tarea nueva; ⟳ fuerza una sync. |
+| Recordatorios | Notificación a la hora de la tarea (si tiene hora y no está en Done). Se reprograman al reiniciar el teléfono. |
+| Actualización | El widget se redibuja en cuanto cambia la base local (Flow de Room) y cada 30 min. Lista con scroll, redimensionable (mínimo 4x2), tema claro/oscuro. Muestra la hora de la última sync. |
+
+### Arquitectura
+
+```
+UI (Compose) ─┐                         ┌─ SyncWorker (WorkManager, requiere red)
+Widget (Glance)┼─> TaskRepository ─> Room ┤     push: filas dirty (incl. tombstones) -> upsert
+Notificaciones┘     (única escritura)      └─    pull: filas con synced_at >= cursor -> merge
+```
+
+- **Cola offline:** cada cambio se escribe en Room con `dirty = 1`; los borrados son *tombstones* (`deleted = 1`). WorkManager corre la sync cuando vuelve la red (con backoff exponencial).
+- **Conflictos:** last-write-wins por `updated_at` (lo fija el cliente). El pull incremental usa `synced_at`, que fija siempre el servidor por trigger, así no depende del reloj del teléfono.
+- **Sesión:** la sesión de Supabase Auth se guarda cifrada con AES-256-GCM y una clave del **Android Keystore** (`SecureSessionManager`). Sin red, la sesión guardada sigue habilitando la app.
+- **Claves:** `SUPABASE_URL` y `SUPABASE_ANON_KEY` se leen de `local.properties` o de variables de entorno al compilar y se inyectan en `BuildConfig`. Ninguna está en el repo.
+
+```
+app/src/main/java/app/dailytodo/
+  domain/        Task (entidad), enums, TaskRules (orden, filtro del widget, agrupación)
+  data/local/    Room: AppDatabase, TaskDao, Converters
+  data/remote/   supabase-kt, RemoteTask (DTO), SecureSessionManager, KeystoreCipher
+  data/          TaskRepository, SyncStatusStore (última sync + cursor)
+  sync/          SyncEngine (push/pull), SyncWorker + SyncScheduler
+  notify/        ReminderScheduler (AlarmManager), ReminderReceiver, BootReceiver
+  widget/        TaskWidget (Glance), acciones, receiver
+  ui/            Compose: tablero, edición, login, tema
+supabase/migrations/0001_tasks.sql   tabla, trigger y políticas RLS
+scripts/import_notion_csv.py         migración desde Notion
+```
+
+## 1. Crear el proyecto de Supabase
+
+1. En <https://supabase.com/dashboard> → **New project** (región cercana, p. ej. São Paulo).
+2. **SQL Editor** → pegá el contenido de [`supabase/migrations/0001_tasks.sql`](supabase/migrations/0001_tasks.sql) → **Run**.
+   Crea `public.tasks`, el trigger de `synced_at` y las políticas RLS (cada usuario solo ve sus filas).
+   (Con la CLI: `supabase link --project-ref <ref>` y `supabase db push`.)
+3. **Authentication → Users → Add user → Create new user**: tu email y contraseña, marcando *Auto Confirm User*.
+4. Como es de una sola persona: **Authentication → Sign In / Providers** → desactivá *Allow new users to sign up*.
+5. **Project Settings → API Keys**: copiá la **Project URL** y la **anon / publishable key**.
+   ⚠️ Nunca uses la `service_role` / secret key en la app ni en el script.
+
+## 2. Cargar las claves
+
+```bash
+cp local.properties.example local.properties   # local.properties está en .gitignore
+```
+
+Completá `sdk.dir`, `SUPABASE_URL` y `SUPABASE_ANON_KEY`. Alternativa (CI, etc.): exportarlas como variables de entorno con esos mismos nombres; `local.properties` tiene prioridad.
+
+## 3. Migrar desde Notion (una sola vez)
+
+1. En Notion, en la base *Checklist del día*: **⋯ → Export → Markdown & CSV** y descomprimí el `.csv`.
+   Columnas esperadas: `Tarea, Estado, Prioridad, Talle, Fecha, Notas`.
+2. Variables (o un `.env` a partir de `.env.example`, que git ignora):
+
+```bash
+cp .env.example .env    # completar
+python3 scripts/import_notion_csv.py ~/Downloads/Checklist.csv --env-file .env --dry-run   # revisar
+python3 scripts/import_notion_csv.py ~/Downloads/Checklist.csv --env-file .env            # importar
+```
+
+- Importa solo las tareas que **no** están en Done.
+- Inicia sesión con tu usuario, así las filas pasan por RLS con tu `user_id`.
+- Entiende estados en inglés/español (`To do`, `Not started`, `In progress`, `Done`, …), prioridades con emoji (`🔴 Must`) y fechas tipo `December 15, 2026 3:00 PM`, `15/12/2026`, `2026/12/15` o `16 de diciembre de 2026` (en rangos toma el inicio). Lo que no reconoce lo avisa y lo deja vacío.
+- Es idempotente: re-ejecutarlo actualiza en vez de duplicar.
+- Borrá el CSV y el `.env` cuando termines; `*.csv` y `.env` están en `.gitignore`.
+
+Tests del parser (sin red, con datos ficticios): `python3 scripts/tests/test_import_notion_csv.py`.
+
+## 4. Compilar e instalar el APK
+
+Requisitos: JDK 17+ y Android SDK 35 (o Android Studio, que trae ambos).
+
+```bash
+./gradlew testDebugUnitTest      # tests de las reglas (orden, filtro del widget)
+./gradlew assembleDebug          # -> app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+O en Android Studio: *Open* → carpeta del repo → ▶ Run. El workflow de GitHub Actions compila el APK en cada push y lo deja como artefacto (sin claves: para uso real compilá localmente con tu `local.properties`).
+
+En el teléfono:
+1. Abrí la app, iniciá sesión y aceptá el permiso de **notificaciones**.
+2. Para que los recordatorios lleguen al minuto exacto en Android 14+: *Ajustes → Apps → Daily todo → Alarmas y recordatorios* → permitir. Sin ese permiso se usan alarmas inexactas (pueden llegar unos minutos tarde).
+3. Mantené presionado el inicio → **Widgets** → *Daily todo · Hoy* (4x2, redimensionable).
+
+## Criterios de aceptación: cómo verificarlos
+
+| Criterio | Prueba |
+|---|---|
+| Tarea creada en la app aparece en el widget en < 5 s | Crear una tarea con fecha de hoy → volver al inicio. El widget lee de Room y se actualiza al instante; no depende de la red. |
+| Tachar en el widget se refleja en la app y en Supabase | Tocar el check → la app la muestra en Done; en Supabase *Table Editor → tasks* cambia `status` a `DONE` tras la sync. |
+| Sin conexión todo sigue andando | Modo avión → crear/editar/tachar. La barra de la app muestra "N en cola". Al volver la red, WorkManager sincroniza solo y la hora de *Sync* se actualiza en app y widget. |
+| El repo no contiene claves ni datos reales | `local.properties`, `.env`, `*.csv` (salvo el fixture ficticio de tests) y keystores están en `.gitignore`. |
+
+## Fuera del MVP
+
+Sincronización con Google Calendar, iOS, tableros compartidos.

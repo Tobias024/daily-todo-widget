@@ -1,0 +1,25 @@
+# Build
+.gradle/
+build/
+*/build/
+.kotlin/
+captures/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Secretos: nunca al repo
+local.properties
+.env
+*.env
+*.jks
+*.keystore
+
+# Datos reales (export de Notion)
+*.csv
+!scripts/tests/*.csv
+__pycache__/

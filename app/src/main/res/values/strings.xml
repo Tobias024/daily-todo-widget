@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Daily todo</string>
+    <string name="widget_name">Daily todo · Hoy</string>
+    <string name="widget_description">Tareas de hoy y vencidas, por estado</string>
+</resources>
