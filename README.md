@@ -111,3 +111,7 @@ En el teléfono:
 ## Fuera del MVP
 
 Sincronización con Google Calendar, iOS, tableros compartidos.
+
+## Licencia
+
+[GPL-3.0](LICENSE). Cualquiera puede usar, modificar y redistribuir la app; las versiones modificadas que se distribuyan tienen que publicarse con la misma licencia y su código fuente.

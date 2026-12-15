@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Tests y APK debug (sin claves: la app compila igual y pide configurarlas)
+      - name: "Tests y APK debug (sin claves: la app compila igual y pide configurarlas)"
         run: ./gradlew testDebugUnitTest assembleDebug
       - name: Tests del script de migración
         run: python3 scripts/tests/test_import_notion_csv.py
