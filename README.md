@@ -49,8 +49,9 @@ scripts/import_notion_csv.py         migración desde Notion
 2. **SQL Editor** → pegá el contenido de [`supabase/migrations/0001_tasks.sql`](supabase/migrations/0001_tasks.sql) → **Run**.
    Crea `public.tasks`, el trigger de `synced_at` y las políticas RLS (cada usuario solo ve sus filas).
    (Con la CLI: `supabase link --project-ref <ref>` y `supabase db push`.)
-3. **Authentication → Users → Add user → Create new user**: tu email y contraseña, marcando *Auto Confirm User*.
-4. Como es de una sola persona: **Authentication → Sign In / Providers** → desactivá *Allow new users to sign up*.
+3. **Tu cuenta:** la creás desde la app la primera vez (*¿No tenés cuenta? Crear una*), con cualquier email tuyo y una contraseña nueva (mínimo 6 caracteres). Si el proyecto tiene activada la confirmación de email (viene así por defecto), te llega un mail: tocá el link y volvé a la app a iniciar sesión. Si el link termina en una página que no carga (`localhost`), no importa: la cuenta queda confirmada igual.
+   Alternativa sin mail: **Authentication → Users → Add user → Create new user** marcando *Auto Confirm User*.
+4. Opcional, una vez creada tu cuenta: **Authentication → Sign In / Providers** → desactivá *Allow new users to sign up* para que nadie más se registre en tu proyecto (aunque se registren, RLS les impide ver tus tareas).
 5. **Project Settings → API Keys**: copiá la **Project URL** y la **anon / publishable key**.
    ⚠️ Nunca uses la `service_role` / secret key en la app ni en el script.
 
