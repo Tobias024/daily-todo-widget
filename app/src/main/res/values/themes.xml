@@ -1,3 +1,10 @@
 <resources>
-    <style name="Theme.DailyTodo" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Ventana translúcida tipo Konsole: el fondo de pantalla se ve detrás de un velo oscuro. -->
+    <style name="Theme.DailyTodo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/terminal_window_scrim</item>
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:colorBackground">@color/terminal_surface</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
 </resources>

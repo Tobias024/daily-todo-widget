@@ -2,26 +2,23 @@ package app.dailytodo.ui.components
 
 import androidx.compose.ui.graphics.Color
 import app.dailytodo.domain.Priority
+import app.dailytodo.ui.theme.Terminal
 
-/** Colores de chip por prioridad (día / noche). Compartidos por la app y el widget. */
+/** Colores por prioridad sobre la paleta terminal. Compartidos por la app y el widget. */
 object Palette {
-    fun priorityDay(p: Priority?): Color = when (p) {
-        Priority.MUST -> Color(0xFFC62828)
-        Priority.SHOULD -> Color(0xFFEF6C00)
-        Priority.COULD -> Color(0xFF1565C0)
-        Priority.WONT -> Color(0xFF616161)
-        null -> Color(0xFF9E9E9E)
+    fun priority(p: Priority?): Color = when (p) {
+        Priority.MUST -> Terminal.error
+        Priority.SHOULD -> Terminal.tertiary
+        Priority.COULD -> Terminal.primary
+        Priority.WONT, null -> Terminal.outline
     }
 
-    fun priorityNight(p: Priority?): Color = when (p) {
-        Priority.MUST -> Color(0xFFEF5350)
-        Priority.SHOULD -> Color(0xFFFFA726)
-        Priority.COULD -> Color(0xFF64B5F6)
-        Priority.WONT -> Color(0xFF9E9E9E)
-        null -> Color(0xFF757575)
+    fun onPriority(p: Priority?): Color = when (p) {
+        Priority.MUST -> Terminal.onError
+        Priority.SHOULD -> Terminal.onTertiary
+        Priority.COULD -> Terminal.onPrimary
+        Priority.WONT, null -> Terminal.onSurface
     }
 
-    val onChip = Color.White
-    val overdueDay = Color(0xFFC62828)
-    val overdueNight = Color(0xFFEF9A9A)
+    val overdue = Terminal.error
 }

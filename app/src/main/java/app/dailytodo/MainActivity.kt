@@ -13,7 +13,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +49,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         pendingRoute = routeFrom(intent)
         if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        setContent { DailyTodoTheme { Surface { App() } } }
+        setContent { DailyTodoTheme { Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) { App() } } }
     }
 
     override fun onNewIntent(intent: Intent) {

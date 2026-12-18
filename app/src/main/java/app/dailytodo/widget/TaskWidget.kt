@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -25,7 +24,9 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.Image
-import androidx.glance.color.ColorProvider
+import androidx.glance.unit.ColorProvider
+import androidx.glance.text.FontFamily
+import app.dailytodo.ui.theme.Terminal
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -96,20 +97,20 @@ private val dayFmt = DateTimeFormatter.ofPattern("d/M")
 @Composable
 private fun Content(context: Context, s: WidgetState) {
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(16.dp).padding(10.dp),
+        modifier = GlanceModifier.fillMaxSize().background(ColorProvider(Terminal.windowScrim)).cornerRadius(10.dp).padding(10.dp),
     ) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
-                    "Hoy",
-                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+                    "~/hoy",
+                    style = TextStyle(fontFamily = FontFamily.Monospace, color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp),
                     modifier = GlanceModifier.clickable(actionStartActivity(MainActivity.openBoardIntent(context))),
                 )
                 Text(
-                    "Sync " + (s.lastSync?.atZone(ZoneId.systemDefault())?.let { ts ->
+                    "sync " + (s.lastSync?.atZone(ZoneId.systemDefault())?.let { ts ->
                         if (ts.toLocalDate() == s.today) ts.format(timeFmt) else ts.format(dayFmt) + " " + ts.format(timeFmt)
                     } ?: "nunca"),
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
+                    style = TextStyle(fontFamily = FontFamily.Monospace, color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
                 )
             }
             Image(
@@ -127,7 +128,7 @@ private fun Content(context: Context, s: WidgetState) {
         Spacer(GlanceModifier.height(6.dp))
         if (s.rows.isEmpty()) {
             Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Nada pendiente para hoy", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant))
+                Text("Nada pendiente para hoy", style = TextStyle(fontFamily = FontFamily.Monospace, color = GlanceTheme.colors.onSurfaceVariant))
             }
         } else {
             LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
@@ -145,8 +146,8 @@ private fun Content(context: Context, s: WidgetState) {
 @Composable
 private fun Header(h: WidgetRow.Header) {
     Text(
-        "${h.status.label} · ${h.count}",
-        style = TextStyle(color = GlanceTheme.colors.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp),
+        "${h.status.label} [${h.count}]",
+        style = TextStyle(fontFamily = FontFamily.Monospace, color = GlanceTheme.colors.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp),
         modifier = GlanceModifier.padding(top = 6.dp, bottom = 2.dp),
     )
 }
@@ -165,7 +166,7 @@ private fun TaskRow(context: Context, t: Task, today: LocalDate) {
             Text(
                 t.title,
                 maxLines = 2,
-                style = TextStyle(
+                style = TextStyle(fontFamily = FontFamily.Monospace, 
                     color = if (done) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface,
                     fontSize = 14.sp,
                     textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
@@ -173,7 +174,7 @@ private fun TaskRow(context: Context, t: Task, today: LocalDate) {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 t.priority?.let { p ->
-                    Chip(p.label, ColorProvider(Palette.priorityDay(p), Palette.priorityNight(p)))
+                    Chip(p.label, ColorProvider(Palette.priority(p)), ColorProvider(Palette.onPriority(p)))
                     Spacer(GlanceModifier.width(4.dp))
                 }
                 t.size?.let {
@@ -188,8 +189,8 @@ private fun TaskRow(context: Context, t: Task, today: LocalDate) {
                 if (whenText.isNotEmpty()) {
                     Text(
                         whenText,
-                        style = TextStyle(
-                            color = if (overdue) ColorProvider(Palette.overdueDay, Palette.overdueNight) else GlanceTheme.colors.onSurfaceVariant,
+                        style = TextStyle(fontFamily = FontFamily.Monospace, 
+                            color = if (overdue) ColorProvider(Palette.overdue) else GlanceTheme.colors.onSurfaceVariant,
                             fontSize = 11.sp,
                         ),
                     )
@@ -202,10 +203,10 @@ private fun TaskRow(context: Context, t: Task, today: LocalDate) {
 @Composable
 private fun Chip(
     text: String,
-    bg: androidx.glance.unit.ColorProvider,
-    fg: androidx.glance.unit.ColorProvider = ColorProvider(Color.White, Color.Black),
+    bg: ColorProvider,
+    fg: ColorProvider = GlanceTheme.colors.onSurface,
 ) {
-    Box(modifier = GlanceModifier.background(bg).cornerRadius(8.dp).padding(horizontal = 6.dp, vertical = 1.dp)) {
-        Text(text, style = TextStyle(color = fg, fontSize = 10.sp, fontWeight = FontWeight.Medium))
+    Box(modifier = GlanceModifier.background(bg).cornerRadius(3.dp).padding(horizontal = 6.dp, vertical = 1.dp)) {
+        Text(text, style = TextStyle(fontFamily = FontFamily.Monospace, color = fg, fontSize = 10.sp, fontWeight = FontWeight.Medium))
     }
 }

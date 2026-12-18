@@ -2,7 +2,7 @@ package app.dailytodo.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -44,13 +46,12 @@ private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
 fun PriorityChip(p: Priority?) {
-    val dark = isSystemInDarkTheme()
-    SmallChip(p?.label ?: "—", if (dark) Palette.priorityNight(p) else Palette.priorityDay(p), Palette.onChip)
+    SmallChip(p?.label ?: "—", Palette.priority(p), Palette.onPriority(p))
 }
 
 @Composable
 fun SmallChip(text: String, bg: Color, fg: Color) {
-    Box(Modifier.background(bg, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+    Box(Modifier.background(bg, RoundedCornerShape(3.dp)).padding(horizontal = 6.dp, vertical = 1.dp)) {
         Text(text, color = fg, fontSize = 11.sp)
     }
 }
@@ -65,13 +66,26 @@ fun TaskCard(
 ) {
     val done = task.status == TaskStatus.DONE
     val today = LocalDate.now()
-    Card(modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+    Card(
+        modifier.fillMaxWidth().clickable(onClick = onOpen),
+        shape = MaterialTheme.shapes.small,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
         Row(Modifier.padding(start = 4.dp, end = 0.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = done, onCheckedChange = { onToggleDone() })
+            Checkbox(
+                checked = done,
+                onCheckedChange = { onToggleDone() },
+                colors = CheckboxDefaults.colors(
+                    checkedColor = MaterialTheme.colorScheme.secondary,
+                    uncheckedColor = MaterialTheme.colorScheme.outline,
+                ),
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     task.title,
                     style = MaterialTheme.typography.bodyLarge,
+                    color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     textDecoration = if (done) TextDecoration.LineThrough else null,

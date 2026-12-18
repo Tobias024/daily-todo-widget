@@ -1,5 +1,6 @@
 package app.dailytodo.ui.board
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +27,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
+import app.dailytodo.ui.theme.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,49 +38,79 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.dailytodo.domain.Priority
 import app.dailytodo.domain.Task
 import app.dailytodo.domain.TaskRules
 import app.dailytodo.domain.TaskStatus
-import app.dailytodo.ui.components.PriorityChip
+import app.dailytodo.ui.components.Palette
 import app.dailytodo.ui.components.TaskCard
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoardScreen(vm: BoardViewModel, onOpen: (String) -> Unit, onNew: () -> Unit, onLoggedOut: () -> Unit) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val pending by vm.pending.collectAsStateWithLifecycle()
     val lastSync by vm.lastSync.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    BoardContent(
+        tasks = tasks, pending = pending, lastSync = lastSync,
+        onOpen = onOpen, onNew = onNew, onToggleDone = { vm.toggleDone(it) }, onMove = { id, s -> vm.move(id, s) },
+        onSync = vm::syncNow, onLogout = { vm.logout(onLoggedOut) },
+    )
+}
+
+/** Tablero sin estado propio (también lo usan los tests de captura). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BoardContent(
+    tasks: List<Task>,
+    pending: Int,
+    lastSync: Instant?,
+    onOpen: (String) -> Unit,
+    onNew: () -> Unit,
+    onToggleDone: (String) -> Unit,
+    onMove: (String, TaskStatus) -> Unit,
+    onSync: () -> Unit,
+    onLogout: () -> Unit,
+    initialTab: Int = 0,
+) {
+    var tab by rememberSaveable { mutableIntStateOf(initialTab) }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Terminal.appBar),
                 title = {
                     Column {
-                        Text("Daily todo")
+                        Text("~/daily-todo")
                         val sync = lastSync?.atZone(ZoneId.systemDefault())?.format(DateTimeFormatter.ofPattern("d/M HH:mm")) ?: "nunca"
                         Text(
-                            "Sync $sync" + if (pending > 0) " · $pending en cola" else "",
+                            "sync $sync" + if (pending > 0) " · $pending en cola" else "",
                             style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
                 actions = {
-                    IconButton(onClick = vm::syncNow) { Icon(Icons.Filled.Refresh, "Sincronizar") }
-                    IconButton(onClick = { vm.logout(onLoggedOut) }) { Icon(Icons.AutoMirrored.Filled.ExitToApp, "Cerrar sesión") }
+                    IconButton(onClick = onSync) { Icon(Icons.Filled.Refresh, "Sincronizar") }
+                    IconButton(onClick = onLogout) { Icon(Icons.AutoMirrored.Filled.ExitToApp, "Cerrar sesión") }
                 },
             )
         },
-        floatingActionButton = { FloatingActionButton(onClick = onNew) { Icon(Icons.Filled.Add, "Nueva tarea") } },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onNew, shape = MaterialTheme.shapes.medium, containerColor = MaterialTheme.colorScheme.primary) {
+                Icon(Icons.Filled.Add, "Nueva tarea")
+            }
+        },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            PrimaryTabRow(selectedTabIndex = tab) {
+            PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Kanban") })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Prioridad") })
             }
-            val cardActions = CardActions(onOpen, vm::toggleDone, vm::move)
+            val cardActions = CardActions(onOpen, onToggleDone, onMove)
             if (tab == 0) Kanban(tasks, cardActions) else ByPriority(tasks, cardActions)
         }
     }
@@ -94,12 +128,13 @@ private fun Kanban(tasks: List<Task>, a: CardActions) {
         items(TaskStatus.entries.toList(), key = { it.name }) { status ->
             val col = tasks.filter { it.status == status }.sortedWith(TaskRules.byPriorityThenTime)
             Surface(
-                tonalElevation = 1.dp,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.width(300.dp).fillParentMaxHeight(),
             ) {
                 Column {
-                    Text("${status.label} · ${col.size}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(12.dp))
+                    Text("${status.label} [${col.size}]", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(12.dp))
                     LazyColumn(contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(col, key = { it.id }) { Card(it, a) }
                     }
@@ -115,10 +150,12 @@ private fun ByPriority(tasks: List<Task>, a: CardActions) {
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         groups.forEach { (p, list) ->
             item(key = "h-${p?.name}") {
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PriorityChip(p)
-                    Text("${p?.label ?: "Sin prioridad"} · ${list.size}", style = MaterialTheme.typography.titleSmall)
-                }
+                Text(
+                    "${p?.label ?: "Sin prioridad"} [${list.size}]",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (p == null || p == Priority.WONT) MaterialTheme.colorScheme.onSurfaceVariant else Palette.priority(p),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
             }
             items(list, key = { it.id }) { Card(it, a) }
         }

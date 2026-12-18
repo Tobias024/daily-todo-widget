@@ -14,7 +14,15 @@ Offline-first: todo se guarda en Room y se sincroniza con Supabase (Postgres) cu
 | Check | Toca el check → Done (queda tachada en un grupo *Done* hasta fin del día); otro toque → To do. |
 | Navegación | Tocar el título abre la tarea en la app; **+** abre la carga de una tarea nueva; ⟳ fuerza una sync. |
 | Recordatorios | Notificación a la hora de la tarea (si tiene hora y no está en Done). Se reprograman al reiniciar el teléfono. |
-| Actualización | El widget se redibuja en cuanto cambia la base local (Flow de Room) y cada 30 min. Lista con scroll, redimensionable (mínimo 4x2), tema claro/oscuro. Muestra la hora de la última sync. |
+| Actualización | El widget se redibuja en cuanto cambia la base local (Flow de Room) y cada 30 min. Lista con scroll, redimensionable (mínimo 4x2), con la estética terminal. Muestra la hora de la última sync. |
+
+### Estética
+
+Versión 2: estilo terminal tipo Breeze-dark / Konsole, con los mismos tokens de diseño que [Mobile-File-system](https://github.com/Tobias024/Mobile-File-system) (rama `feature/terminal-gallery`): paleta azulada oscura, **JetBrains Mono** en toda la app, esquinas chicas (4/6/10 dp) y ventana translúcida que deja ver apenas el fondo de pantalla. Es siempre oscura (reemplaza el tema claro/oscuro de la v1). El widget usa la misma paleta con la monoespaciada del sistema, porque Glance no admite fuentes propias.
+
+<p><img src="app/src/test/snapshots/images/app.dailytodo.ui_ScreenshotTest_kanban.png" width="32%" /> <img src="app/src/test/snapshots/images/app.dailytodo.ui_ScreenshotTest_porPrioridad.png" width="32%" /></p>
+
+Las capturas se generan sin dispositivo con Paparazzi: `./gradlew recordPaparazziDebug`.
 
 ### Arquitectura
 
@@ -115,4 +123,4 @@ Sincronización con Google Calendar, iOS, tableros compartidos.
 
 ## Licencia
 
-[GPL-3.0](LICENSE). Cualquiera puede usar, modificar y redistribuir la app; las versiones modificadas que se distribuyan tienen que publicarse con la misma licencia y su código fuente.
+[GPL-3.0](LICENSE). La fuente JetBrains Mono se distribuye bajo la [SIL Open Font License 1.1](licenses/JetBrainsMono-OFL.txt). Cualquiera puede usar, modificar y redistribuir la app; las versiones modificadas que se distribuyan tienen que publicarse con la misma licencia y su código fuente.

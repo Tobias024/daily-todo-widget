@@ -33,6 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
+import app.dailytodo.ui.theme.Terminal
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -64,9 +67,11 @@ fun TaskEditScreen(vm: TaskEditViewModel, onClose: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text(if (vm.isNew) "Nueva tarea" else "Editar tarea") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Terminal.appBar),
+                title = { Text(if (vm.isNew) "~/nueva-tarea" else "~/editar-tarea") },
                 navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
                 actions = {
                     if (!vm.isNew) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, "Borrar") }

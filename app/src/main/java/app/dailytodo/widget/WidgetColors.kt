@@ -1,10 +1,9 @@
 package app.dailytodo.widget
 
 import androidx.glance.material3.ColorProviders
-import app.dailytodo.ui.theme.DarkColors
-import app.dailytodo.ui.theme.LightColors
+import app.dailytodo.ui.theme.TerminalColors
 
-/** Tema claro/oscuro del widget: sigue el modo del sistema. */
+/** Paleta terminal (siempre oscura), la misma que la app. */
 object WidgetColors {
-    val scheme = ColorProviders(light = LightColors, dark = DarkColors)
+    val scheme = ColorProviders(scheme = TerminalColors)
 }
