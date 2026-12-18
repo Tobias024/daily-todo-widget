@@ -14,5 +14,9 @@ jobs:
         run: ./gradlew testDebugUnitTest assembleDebug
       - name: Tests del script de migración
         run: python3 scripts/tests/test_import_notion_csv.py
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: Tests de la Edge Function gcal-sync
+        run: deno test supabase/functions/gcal-sync/
       - uses: actions/upload-artifact@v4
         with: { name: app-debug, path: app/build/outputs/apk/debug/app-debug.apk }

@@ -1,0 +1,6 @@
+# Solo para la CLI de Supabase (supabase functions deploy).
+project_id = "daily-todo-widget"
+
+[functions.gcal-sync]
+# La función se autentica con su propio secreto (header x-sync-secret), no con JWT.
+verify_jwt = false
